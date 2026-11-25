@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lietuvių diaspora ir lituanistinės mokyklos pasaulyje</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<style>
+  :root{
+    --bg:#f7f6f2; --card:#ffffff; --ink:#1d2321; --muted:#5f6b66; --line:#e3e1da;
+    --yellow:#fdb913; --green:#006a44; --red:#c1272d; --accent:#006a44;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141816; --card:#1d2321; --ink:#eef1ef; --muted:#9aa7a1; --line:#2c3431; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  .flag{height:6px;display:flex}.flag i{flex:1}.flag i:nth-child(1){background:var(--yellow)}.flag i:nth-child(2){background:var(--green)}.flag i:nth-child(3){background:var(--red)}
+  header{max-width:1200px;margin:0 auto;padding:28px 20px 8px}
+  h1{margin:0 0 6px;font-size:clamp(22px,3vw,32px);letter-spacing:-.01em}
+  header p{margin:0;color:var(--muted);max-width:780px}
+  main{max-width:1200px;margin:0 auto;padding:12px 20px 40px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+  .stat span{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .toolbar button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+  .toolbar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  #map{width:100%;height:min(68vh,620px)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  h2{font-size:18px;margin:4px 4px 10px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar{height:6px;background:var(--accent);border-radius:3px;margin-top:4px;opacity:.75}
+  .tag{font-size:11px;padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .tag.f{background:#c1272d22;color:var(--red)} .tag.s{background:#006a4422;color:var(--green)}
+  .muted{color:var(--muted);font-size:13px}
+  footer{max-width:1200px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:13px}
+  footer a{color:inherit}
+  #err{display:none;padding:40px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="flag"><i></i><i></i><i></i></div>
+<header>
+  <h1>Lietuvių diaspora ir lituanistinės mokyklos pasaulyje</h1>
+  <p>Šalys nuspalvintos pagal apytikrį lietuvių ir lietuvių kilmės žmonių skaičių. Taškai – žinomos ir populiarios lietuviškos mokyklos užsienyje: <span style="color:var(--red)">●</span> formaliojo (dieninio) švietimo mokyklos ir <span style="color:var(--green)">●</span> savaitgalinės lituanistinės mokyklos.</p>
+</header>
+<main>
+  <section class="stats" id="stats"></section>
+
+  <section class="card">
+    <div class="toolbar" role="group" aria-label="Rodyti žemėlapyje">
+      <button id="bF" aria-pressed="true"><span class="dot" style="background:var(--red)"></span>Dieninės mokyklos</button>
+      <button id="bS" aria-pressed="true"><span class="dot" style="background:var(--green)"></span>Savaitgalinės mokyklos</button>
+      <span class="muted">Užveskite pelę ant šalies ar taško – pamatysite daugiau.</span>
+    </div>
+    <div id="map"></div>
+    <div id="err">Žemėlapio nepavyko įkelti (reikia interneto ryšio su cdn.jsdelivr.net). Lentelės žemiau veikia.</div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Didžiausios diasporos šalys</h2>
+      <table id="tCountries"><thead><tr><th>Šalis</th><th class="num">Lietuvių*</th><th>Šaltinis</th></tr></thead><tbody></tbody></table>
+      <p class="muted">* Įverčiai labai skiriasi priklausomai nuo to, ar skaičiuojami tik piliečiai, ar ir lietuvių kilmės žmonės. Skaičiai rodo eilę, ne tikslų dydį.</p>
+    </div>
+    <div class="card">
+      <h2>Lietuviškos mokyklos užsienio miestuose</h2>
+      <table id="tSchools"><thead><tr><th>Miestas</th><th>Mokykla</th><th>Tipas</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</main>
+<footer>
+  <p><b>Šaltiniai:</b>
+    <a href="https://en.wikipedia.org/wiki/Lithuanians">Wikipedia „Lithuanians“</a> (diasporos skaičiai pagal šalis);
+    <a href="https://www.truelithuania.com/lithuanian-diaspora-10265">True Lithuania</a>;
+    <a href="https://www.vle.lt/straipsnis/lietuviskos-mokyklos-uzsienyje/">VLE „Lietuviškos mokyklos užsienyje“</a>;
+    <a href="https://www.vle.lt/straipsnis/pasaulio-lietuviai/">VLE „Pasaulio lietuviai“</a>;
+    <a href="https://smsm.lrv.lt/">ŠMSM</a> (lituanistinių mokyklų statistika, 2025);
+    <a href="https://pasauliolietuvis.lt/">„Pasaulio lietuvis“</a>;
+    <a href="https://www.privateschoolreview.com/maironis-lithuanian-school-profile">Private School Review</a> (Maironio mokykla).
+    Visų lituanistinių mokyklų sąrašą rasite <a href="https://www.globalilietuva.lt/">globalilietuva.lt</a>.</p>
+  <p>Mokyklų taškai rodomi miesto centre, ne tikslaus adreso vietoje.</p>
+</footer>
+
+<script>
+// ---------- DUOMENYS ----------
+// Diaspora pagal šalis. name = pavadinimas ECharts pasaulio žemėlapyje.
+const COUNTRIES = [
+  {name:"United States", lt:"JAV", value:652790, src:"JAV apklausa, 2014 (kilmė)"},
+  {name:"United Kingdom", lt:"Jungtinė Karalystė", value:212000, src:"2018 m. įvertis"},
+  {name:"Brazil", lt:"Brazilija", value:200000, src:"2002 m. įvertis (su palikuonimis)"},
+  {name:"Russia", lt:"Rusija", value:85617, src:"2014 m. duomenys"},
+  {name:"Germany", lt:"Vokietija", value:75000, src:"2021 m. įvertis"},
+  {name:"Poland", lt:"Lenkija", value:62239, src:"2014 m. duomenys"},
+  {name:"Canada", lt:"Kanada", value:59285, src:"Surašymas, 2016 (kilmė)"},
+  {name:"Norway", lt:"Norvegija", value:50406, src:"2023 m. statistika"},
+  {name:"Ireland", lt:"Airija", value:42973, src:"Surašymas, 2022"},
+  {name:"Latvia", lt:"Latvija", value:34846, src:"2014 m. duomenys"},
+  {name:"Uruguay", lt:"Urugvajus", value:10000, src:"Įvertis"}
+];
+
+// Mokyklos. type: "f" = formalioji (dieninė), "s" = savaitgalinė lituanistinė.
+const SCHOOLS = [
+  // Formaliosios
+  {city:"Hiutenfeldas (Lampertheimas)", country:"Vokietija", name:"Vasario 16-osios gimnazija", type:"f", lon:8.50, lat:49.60, note:"Įkurta 1950 m., vienintelė lietuviška gimnazija Vakarų Europoje"},
+  {city:"Punskas", country:"Lenkija", name:"Punsko Kovo 11-osios licėjus", type:"f", lon:23.18, lat:54.25, note:"Apie 100 mokinių"},
+  {city:"Punskas", country:"Lenkija", name:"S. Dariaus ir S. Girėno pagrindinė mokykla", type:"f", lon:23.20, lat:54.26, note:"Apie 160 mokinių"},
+  {city:"Seinai", country:"Lenkija", name:"Seinų lietuvių „Žiburio“ mokykla", type:"f", lon:23.35, lat:54.11, note:"Privati, apie 100 mokinių"},
+  {city:"Suvalkai", country:"Lenkija", name:"Lietuvių pagrindinė mokykla", type:"f", lon:22.93, lat:54.10, note:"Atidaryta 2023 m. pabaigoje"},
+  {city:"Ryga", country:"Latvija", name:"Rygos lietuvių vidurinė mokykla", type:"f", lon:24.11, lat:56.95, note:"Veikia nuo 1991 m."},
+  {city:"Pelesa", country:"Baltarusija", name:"Pelesos vidurinė mokykla", type:"f", lon:25.05, lat:53.93, note:"Lietuvių mokomąja kalba, nuo 1992 m."},
+  {city:"Rimdžiūnai", country:"Baltarusija", name:"Rimdžiūnų vidurinė mokykla", type:"f", lon:26.00, lat:54.74, note:"Lietuvių mokomąja kalba, nuo 1996 m."},
+  {city:"Maskva", country:"Rusija", name:"J. Baltrušaičio mokykla Nr. 1247", type:"f", lon:37.62, lat:55.75, note:"Su lietuvių etnokultūriniu komponentu, nuo 1994 m."},
+  {city:"Briuselis", country:"Belgija", name:"Briuselio II Europinės mokyklos lietuvių skyrius", type:"f", lon:4.40, lat:50.85, note:"Lietuvių kalbos sekcija Europinėje mokykloje"},
+  // Savaitgalinės lituanistinės
+  {city:"Lemontas (Čikagos apyl.)", country:"JAV", name:"Maironio lituanistinė mokykla", type:"s", lon:-88.00, lat:41.67, note:"Viena didžiausių pasaulyje – apie 490 mokinių"},
+  {city:"Čikaga", country:"JAV", name:"Čikagos lituanistinė mokykla", type:"s", lon:-87.63, lat:41.88, note:"Susijungusi 1992 m. iš kelių senų išeivijos mokyklų"},
+  {city:"Bostonas", country:"JAV", name:"Bostono lituanistinė mokykla", type:"s", lon:-71.06, lat:42.36, note:""},
+  {city:"Vašingtonas", country:"JAV", name:"K. Donelaičio lituanistinė mokykla", type:"s", lon:-77.04, lat:38.90, note:""},
+  {city:"Los Andželas", country:"JAV", name:"Šv. Kazimiero lituanistinė mokykla", type:"s", lon:-118.24, lat:34.05, note:""},
+  {city:"Torontas", country:"Kanada", name:"Maironio lituanistinė mokykla", type:"s", lon:-79.38, lat:43.65, note:""},
+  {city:"Dublinas", country:"Airija", name:"„4 vėjai“", type:"s", lon:-6.26, lat:53.35, note:"Pirmoji lituanistinė mokykla Airijoje; didžiausia fizinė lituanistinė mokykla Europoje"},
+  {city:"Kavanas", country:"Airija", name:"„Gintarėlis“", type:"s", lon:-7.36, lat:53.99, note:"„Lietuvių kalbos naktų“ iniciatorė"},
+  {city:"Londonas", country:"Jungtinė Karalystė", name:"„Lithuanian Academy“", type:"s", lon:-0.13, lat:51.51, note:""},
+  {city:"Londonas (pietvakariai)", country:"Jungtinė Karalystė", name:"„Pupa“", type:"s", lon:-0.20, lat:51.45, note:""},
+  {city:"Svonsis", country:"Jungtinė Karalystė", name:"„Gulbė“", type:"s", lon:-3.94, lat:51.62, note:""},
+  {city:"Oslas", country:"Norvegija", name:"„Gintaras“", type:"s", lon:10.75, lat:59.91, note:""},
+  {city:"Milanas", country:"Italija", name:"„Aitvaras“", type:"s", lon:9.19, lat:45.46, note:""},
+  {city:"Varšuva", country:"Lenkija", name:"Lietuviška mokykla Varšuvoje", type:"s", lon:21.01, lat:52.23, note:"Apie 55 mokinius"},
+  {city:"Graikija (Atėnai)", country:"Graikija", name:"Kūrybinė lituanistinė mokykla „Giliukai“", type:"s", lon:23.73, lat:37.98, note:""}
+];
+
+const STATS = [
+  {v:"~4 mln.", t:"lietuvių ir lietuvių kilmės žmonių pasaulyje (VLE)"},
+  {v:"~2,38 mln.", t:"iš jų gyvena Lietuvoje (2025)"},
+  {v:"253", t:"lituanistinės mokyklos užsienyje (2025-05-01, ŠMSM)"},
+  {v:"10 445", t:"mokiniai jose (2025-05-01, ŠMSM)"}
+];
+
+// ---------- PUSLAPIS ----------
+const fmt = n => n.toLocaleString("lt-LT");
+document.getElementById("stats").innerHTML = STATS.map(s=>`<div class="stat"><b>${s.v}</b><span>${s.t}</span></div>`).join("");
+
+const max = Math.max(...COUNTRIES.map(c=>c.value));
+document.querySelector("#tCountries tbody").innerHTML = COUNTRIES.map(c=>
+  `<tr><td>${c.lt}<div class="bar" style="width:${Math.max(4,c.value/max*100)}%"></div></td><td class="num">${fmt(c.value)}</td><td class="muted">${c.src}</td></tr>`).join("");
+
+document.querySelector("#tSchools tbody").innerHTML = SCHOOLS.slice().sort((a,b)=>a.country.localeCompare(b.country,"lt")||a.city.localeCompare(b.city,"lt")).map(s=>
+  `<tr><td>${s.city}<div class="muted">${s.country}</div></td><td>${s.name}${s.note?`<div class="muted">${s.note}</div>`:""}</td><td><span class="tag ${s.type}">${s.type==="f"?"dieninė":"savaitgalinė"}</span></td></tr>`).join("");
+
+// ---------- ŽEMĖLAPIS ----------
+let chart;
+const show = {f:true, s:true};
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+
+function render(){
+  if(!window.echarts || !echarts.getMap || !echarts.getMap("world")){
+    document.getElementById("map").style.display="none";
+    document.getElementById("err").style.display="block";
+    return;
+  }
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const ltName = Object.fromEntries(COUNTRIES.map(c=>[c.name,c.lt]));
+  const pts = t => SCHOOLS.filter(s=>s.type===t).map(s=>({name:s.name, value:[s.lon,s.lat], s}));
+  if(!chart) chart = echarts.init(document.getElementById("map"));
+  chart.setOption({
+    backgroundColor:"transparent",
+    tooltip:{
+      trigger:"item", confine:true,
+      formatter:p=>{
+        if(p.seriesType==="map"){
+          const v = p.value; const nm = ltName[p.name]||p.name;
+          return `<b>${nm}</b><br>${isNaN(v)?"Duomenų nėra":"≈ "+fmt(v)+" lietuvių"}`;
+        }
+        const s=p.data.s;
+        return `<b>${s.name}</b><br>${s.city}, ${s.country}<br><i>${s.type==="f"?"Dieninė mokykla":"Savaitgalinė lituanistinė mokykla"}</i>${s.note?"<br>"+s.note:""}`;
+      }
+    },
+    visualMap:{
+      type:"piecewise", seriesIndex:0, left:10, bottom:10, itemWidth:14, itemHeight:10,
+      textStyle:{color:dark?"#cfd8d4":"#3c4642", fontSize:11},
+      pieces:[
+        {min:200000, label:"200 tūkst.+"},
+        {min:75000, max:199999, label:"75–200 tūkst."},
+        {min:50000, max:74999, label:"50–75 tūkst."},
+        {min:30000, max:49999, label:"30–50 tūkst."},
+        {max:29999, label:"iki 30 tūkst."}
+      ],
+      inRange:{color:["#fbe7b0","#f7c95c","#e9a23b","#c96f2b","#8f3b1f"]},
+      outOfRange:{color:dark?"#2a3330":"#e8e6df"}
+    },
+    geo:{
+      map:"world", roam:true, zoom:1.15, center:[15,30], scaleLimit:{min:1,max:12},
+      itemStyle:{areaColor:dark?"#2a3330":"#e8e6df", borderColor:dark?"#3a4440":"#ffffff", borderWidth:.6},
+      emphasis:{label:{show:false}, itemStyle:{areaColor:dark?"#3d4a45":"#d6d3c8"}}
+    },
+    series:[
+      {type:"map", geoIndex:0, data:COUNTRIES.map(c=>({name:c.name,value:c.value}))},
+      {name:"Dieninės", type:"effectScatter", coordinateSystem:"geo", data:show.f?pts("f"):[],
+       symbolSize:9, rippleEffect:{scale:2.5, brushType:"stroke"}, itemStyle:{color:"#c1272d", borderColor:"#fff", borderWidth:1}, zlevel:2},
+      {name:"Savaitgalinės", type:"scatter", coordinateSystem:"geo", data:show.s?pts("s"):[],
+       symbolSize:8, itemStyle:{color:"#006a44", borderColor:"#fff", borderWidth:1}, zlevel:2}
+    ]
+  }, true);
+}
+render();
+addEventListener("resize",()=>chart&&chart.resize());
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",render);
+for(const [id,k] of [["bF","f"],["bS","s"]]){
+  document.getElementById(id).addEventListener("click",e=>{
+    show[k]=!show[k]; e.currentTarget.setAttribute("aria-pressed",show[k]); render();
+  });
+}
+</script>
+</body>
+</html>
