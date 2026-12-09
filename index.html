@@ -215,11 +215,11 @@ function render(){
       type:"piecewise", seriesIndex:0, left:10, bottom:10, itemWidth:14, itemHeight:10,
       textStyle:{color:dark?"#cfd8d4":"#3c4642", fontSize:11},
       pieces:[
-        {min:200000, label:"200 tūkst. ir daugiau", color:"#8f3b1f"},
-        {min:50000, max:199999, label:"50–200 tūkst.", color:"#c96f2b"},
-        {min:20000, max:49999, label:"20–50 tūkst.", color:"#e9a23b"},
-        {min:10000, max:19999, label:"10–20 tūkst.", color:"#f7c95c"},
-        {min:1, max:9999, label:"iki 10 tūkst.", color:"#fbe7b0"},
+        {gte:200000, label:"200 tūkst. ir daugiau", color:"#8f3b1f"},
+        {gte:50000, lt:200000, label:"50–200 tūkst.", color:"#c96f2b"},
+        {gte:20000, lt:50000, label:"20–50 tūkst.", color:"#e9a23b"},
+        {gte:10000, lt:20000, label:"10–20 tūkst.", color:"#f7c95c"},
+        {gt:0, lt:10000, label:"iki 10 tūkst.", color:"#fbe7b0"},
         {value:0, label:"Yra bendruomenė / mokykla", color:"#9cc9b4"}
       ],
       outOfRange:{color:dark?"#2a3330":"#e8e6df"}
