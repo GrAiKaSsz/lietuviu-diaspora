@@ -68,7 +68,7 @@
 
   <section class="grid">
     <div class="card">
-      <h2>Didžiausios diasporos šalys</h2>
+      <h2>Lietuviai pasaulio šalyse</h2>
       <table id="tCountries"><thead><tr><th>Šalis</th><th class="num">Lietuvių*</th><th>Šaltinis</th></tr></thead><tbody></tbody></table>
       <p class="muted">* Įverčiai labai skiriasi priklausomai nuo to, ar skaičiuojami tik piliečiai, ar ir lietuvių kilmės žmonės. Skaičiai rodo eilę, ne tikslų dydį.</p>
     </div>
@@ -98,14 +98,37 @@ const COUNTRIES = [
   {name:"United States", lt:"JAV", value:652790, src:"JAV apklausa, 2014 (kilmė)"},
   {name:"United Kingdom", lt:"Jungtinė Karalystė", value:212000, src:"2018 m. įvertis"},
   {name:"Brazil", lt:"Brazilija", value:200000, src:"2002 m. įvertis (su palikuonimis)"},
-  {name:"Russia", lt:"Rusija", value:85617, src:"2014 m. duomenys"},
   {name:"Germany", lt:"Vokietija", value:75000, src:"2021 m. įvertis"},
   {name:"Poland", lt:"Lenkija", value:62239, src:"2014 m. duomenys"},
   {name:"Canada", lt:"Kanada", value:59285, src:"Surašymas, 2016 (kilmė)"},
   {name:"Norway", lt:"Norvegija", value:50406, src:"2023 m. statistika"},
   {name:"Ireland", lt:"Airija", value:42973, src:"Surašymas, 2022"},
   {name:"Latvia", lt:"Latvija", value:34846, src:"2014 m. duomenys"},
-  {name:"Uruguay", lt:"Urugvajus", value:10000, src:"Įvertis"}
+  {name:"Australia", lt:"Australija", value:22012, src:"Surašymas, 2021"},
+  {name:"Argentina", lt:"Argentina", value:20000, src:"Įvertis"},
+  {name:"Ukraine", lt:"Ukraina", value:19954, src:"2014 m. duomenys"},
+  {name:"Belarus", lt:"Baltarusija", value:19091, src:"2014 m. duomenys"},
+  {name:"Spain", lt:"Ispanija", value:17991, src:"2022 m. statistika"},
+  {name:"Sweden", lt:"Švedija", value:17396, src:"2022 m. statistika"},
+  {name:"Denmark", lt:"Danija", value:16429, src:"2023 m. statistika"},
+  {name:"Russia", lt:"Rusija", value:13230, src:"Surašymas, 2021"},
+  {name:"Netherlands", lt:"Nyderlandai", value:10119, src:"2022 m. statistika"},
+  {name:"Uruguay", lt:"Urugvajus", value:10000, src:"Įvertis"},
+  {name:"Kazakhstan", lt:"Kazachstanas", value:7000, src:"Įvertis (tremtinių palikuonys)"},
+  {name:"Iceland", lt:"Islandija", value:4628, src:"Oficiali statistika, 2020"},
+  // Šalys, kuriose veikia lietuvių bendruomenė ar lituanistinė mokykla, bet patikimo skaičiaus neradau
+  {name:"France", lt:"Prancūzija", value:0, src:"Bendruomenė, mokyklos Paryžiuje, Lione, Strasbūre"},
+  {name:"Belgium", lt:"Belgija", value:0, src:"Briuselio II Europinės mokyklos lietuvių skyrius"},
+  {name:"Italy", lt:"Italija", value:0, src:"Bendruomenė, lituanistinės mokyklos"},
+  {name:"Austria", lt:"Austrija", value:0, src:"Lituanistinė mokykla „Ratuto“"},
+  {name:"Portugal", lt:"Portugalija", value:0, src:"Portugalijos lituanistinė mokykla"},
+  {name:"Greece", lt:"Graikija", value:0, src:"Mokykla „Giliukai“"},
+  {name:"Cyprus", lt:"Kipras", value:0, src:"Mokyklėlė „Lietutis“"},
+  {name:"Luxembourg", lt:"Liuksemburgas", value:0, src:"Liuksemburgo I Europinė mokykla"},
+  {name:"Finland", lt:"Suomija", value:0, src:"Suomijos lietuvių bendruomenė"},
+  {name:"Georgia", lt:"Sakartvelas", value:0, src:"Mokykla „Labas, Rūta“"},
+  {name:"Armenia", lt:"Armėnija", value:0, src:"Jerevano lituanistinė mokykla"},
+  {name:"Azerbaijan", lt:"Azerbaidžanas", value:0, src:"Baku lituanistinė mokykla"}
 ];
 
 // Mokyklos. type: "f" = formalioji (dieninė), "s" = savaitgalinė lituanistinė.
@@ -148,11 +171,12 @@ const STATS = [
 
 // ---------- PUSLAPIS ----------
 const fmt = n => n.toLocaleString("lt-LT");
-document.getElementById("stats").innerHTML = STATS.map(s=>`<div class="stat"><b>${s.v}</b><span>${s.t}</span></div>`).join("");
 
 const max = Math.max(...COUNTRIES.map(c=>c.value));
+STATS.push({v:String(COUNTRIES.length), t:"šalių pažymėta žemėlapyje"});
+document.getElementById("stats").innerHTML = STATS.map(s=>`<div class="stat"><b>${s.v}</b><span>${s.t}</span></div>`).join("");
 document.querySelector("#tCountries tbody").innerHTML = COUNTRIES.map(c=>
-  `<tr><td>${c.lt}<div class="bar" style="width:${Math.max(4,c.value/max*100)}%"></div></td><td class="num">${fmt(c.value)}</td><td class="muted">${c.src}</td></tr>`).join("");
+  `<tr><td>${c.lt}${c.value?`<div class="bar" style="width:${Math.max(4,c.value/max*100)}%"></div>`:""}</td><td class="num">${c.value?fmt(c.value):"–"}</td><td class="muted">${c.src}</td></tr>`).join("");
 
 document.querySelector("#tSchools tbody").innerHTML = SCHOOLS.slice().sort((a,b)=>a.country.localeCompare(b.country,"lt")||a.city.localeCompare(b.city,"lt")).map(s=>
   `<tr><td>${s.city}<div class="muted">${s.country}</div></td><td>${s.name}${s.note?`<div class="muted">${s.note}</div>`:""}</td><td><span class="tag ${s.type}">${s.type==="f"?"dieninė":"savaitgalinė"}</span></td></tr>`).join("");
@@ -179,7 +203,9 @@ function render(){
       formatter:p=>{
         if(p.seriesType==="map"){
           const v = p.value; const nm = ltName[p.name]||p.name;
-          return `<b>${nm}</b><br>${isNaN(v)?"Duomenų nėra":"≈ "+fmt(v)+" lietuvių"}`;
+          const c = COUNTRIES.find(x=>x.name===p.name);
+          if(!c) return `<b>${nm}</b><br>Duomenų nėra`;
+          return `<b>${nm}</b><br>${c.value?"≈ "+fmt(c.value)+" lietuvių":"Veikia lietuvių bendruomenė, tikslaus skaičiaus nėra"}<br><span style="opacity:.75">${c.src}</span>`;
         }
         const s=p.data.s;
         return `<b>${s.name}</b><br>${s.city}, ${s.country}<br><i>${s.type==="f"?"Dieninė mokykla":"Savaitgalinė lituanistinė mokykla"}</i>${s.note?"<br>"+s.note:""}`;
@@ -189,13 +215,13 @@ function render(){
       type:"piecewise", seriesIndex:0, left:10, bottom:10, itemWidth:14, itemHeight:10,
       textStyle:{color:dark?"#cfd8d4":"#3c4642", fontSize:11},
       pieces:[
-        {min:200000, label:"200 tūkst.+"},
-        {min:75000, max:199999, label:"75–200 tūkst."},
-        {min:50000, max:74999, label:"50–75 tūkst."},
-        {min:30000, max:49999, label:"30–50 tūkst."},
-        {max:29999, label:"iki 30 tūkst."}
+        {min:200000, label:"200 tūkst. ir daugiau", color:"#8f3b1f"},
+        {min:50000, max:199999, label:"50–200 tūkst.", color:"#c96f2b"},
+        {min:20000, max:49999, label:"20–50 tūkst.", color:"#e9a23b"},
+        {min:10000, max:19999, label:"10–20 tūkst.", color:"#f7c95c"},
+        {min:1, max:9999, label:"iki 10 tūkst.", color:"#fbe7b0"},
+        {value:0, label:"Yra bendruomenė / mokykla", color:"#9cc9b4"}
       ],
-      inRange:{color:["#fbe7b0","#f7c95c","#e9a23b","#c96f2b","#8f3b1f"]},
       outOfRange:{color:dark?"#2a3330":"#e8e6df"}
     },
     geo:{
